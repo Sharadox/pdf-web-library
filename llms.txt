@@ -1,10 +1,25 @@
-# template-web-library
+# @sharadox/pdf-web-library
 
-> The skeleton every Sharadox web library starts from: sharadox library-create copies it.
+> PDF documents from React for web applications, rendered on the server to bytes: page, header, footer with page numbers, section, field list, table, totals and QR code blocks in the email layout's palette; fonts passed in by the caller; SHA-256 and text reading for proofs and tests.
 
 This file describes the repository itself, for language models and agents.
 
-- Repository: https://github.com/Sharadox/template-web-library (Sharadox organization; main branch `index`, work on `<feature>.development` → `development` → `index`)
+- Repository: https://github.com/Sharadox/pdf-web-library (Sharadox organization; main branch `index`, work on `<feature>.development` → `development` → `index`)
 - Agents: AGENTS.md (purpose, layout, commands, rules, how its specialist agent works); the workspace guide is https://github.com/Sharadox/sharadox-tool/blob/index/AGENTS.md
 - Commands: pnpm install, pnpm test:unit, pnpm build, pnpm lint, pnpm type-check, pnpm verify
 - License: Sharadox Open Source License (Licença de Código Aberto Sharadox) 0.3.0; LICENSE.md links the binding Portuguese text (source/license/portuguese.md) and the English translation (source/license/english.md)
+
+## API (import @sharadox/pdf-web-library/<path>; types in <path>/type; server-side, on @react-pdf/renderer)
+
+- pdf-render: renderPdf(<PdfDocument …>) → Promise<Uint8Array>; words never hyphenated
+- pdf-hash: hashPdf(bytes) → SHA-256 hex
+- pdf-text-read: readPdfText(bytes) → Promise<string[]> (per page; lines joined by "\n", cells on a line by " ")
+- pdf-font-register: registerPdfFonts([{ family, faces: [{ source: TTF/WOFF path or url, weight? = 400, style? = "normal" }] }]) once per family; default font Helvetica
+- pdf-style: PDF_STYLE { color { text, label, line, background }, space { extraSmall 4, small 8, medium 16, large 32 }, fontSize { small 8, body 10, heading 12, title 18 } }
+- pdf-document: <PdfDocument title language author? subject?>
+- pdf-page: <PdfPage size? = "A4" | [w, h] points margin? = 32 fontFamily?> (no page lineHeight: react-pdf drops render-prop text under it)
+- pdf-header: <PdfHeader logo? title details? />; pdf-footer: <PdfFooter text pageLabel?={(page, total) => string} /> (fixed, first in page)
+- pdf-section: <PdfSection title>…</PdfSection>; pdf-field-list: <PdfFieldList fields={[{ label, value }]} />
+- pdf-table: <PdfTable columns={[{ key, label, width?, align? "start"|"center"|"end" }]} rows={[{ key: text }]} />
+- pdf-totals: <PdfTotals rows={[{ label, value, emphasis? }]} />
+- pdf-qr-code: <PdfQrCode drawing={{ size, path }} width? = 96 caption? /> (drawing from @sharadox/qr-code-web-library drawQrCodePath(createQrCodeMatrix(text)))
