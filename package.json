@@ -38,11 +38,6 @@
   "peerDependencies": {
     "react": ">=19"
   },
-  "peerDependenciesMeta": {
-    "react": {
-      "optional": true
-    }
-  },
   "scripts": {
     "build": "library-build",
     "lint": "eslint --max-warnings=0 .",
@@ -63,7 +58,9 @@
     "*.{json,md,yml,yaml,scss}": "prettier --write"
   },
   "dependencies": {
-    "@sharadox/web-library": "^0.11.1"
+    "@react-pdf/renderer": "^4.9.2",
+    "@sharadox/web-library": "^0.11.1",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "@sharadox/es-lint-configuration-web-library": "^0.1.3",
@@ -79,6 +76,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitest/coverage-v8": "^5.1.1",
     "eslint": "9.39.5",
+    "geist": "^1.10.0",
     "happy-dom": "^21.0.4",
     "husky": "^9.1.7",
     "lint-staged": "^17.6.2",
