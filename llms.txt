@@ -18,7 +18,7 @@ This file describes the repository itself, for language models and agents.
 - pdf-style: PDF_STYLE { color { text, label, line, background }, space { extraSmall 4, small 8, medium 16, large 32 }, fontSize { small 8, body 10, heading 12, title 18 } }
 - pdf-document: <PdfDocument title language author? subject?>
 - pdf-page: <PdfPage size? = "A4" | [w, h] points margin? = 32 fontFamily?> (no page lineHeight: react-pdf drops render-prop text under it)
-- pdf-header: <PdfHeader logo? title details? />; pdf-footer: <PdfFooter text pageLabel?={(page, total) => string} /> (fixed, first in page)
+- pdf-header: <PdfHeader logo? title details? />; pdf-footer: <PdfFooter text pageLabel?={(page, total) => string} /> (fixed, first in page; a long text wraps beside the page number)
 - pdf-section: <PdfSection title>…</PdfSection>; pdf-field-list: <PdfFieldList fields={[{ label, value }]} />
 - pdf-table: <PdfTable columns={[{ key, label, width?, align? "start"|"center"|"end" }]} rows={[{ key: text }]} />
 - pdf-totals: <PdfTotals rows={[{ label, value, emphasis? }]} />
