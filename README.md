@@ -85,7 +85,7 @@ Every import is `@sharadox/pdf-web-library/<path>`; types are in `<path>/type`.
 | `pdf-document`      | `<PdfDocument title language author? subject?>`: the metadata PDF readers and screen readers use                                                                                  |
 | `pdf-page`          | `<PdfPage size? margin? fontFamily?>`: A4, 32 pt margins and Helvetica by default; `size` a standard name or `[width, height]` in points (62 × 29 mm labels: `[175.75, 82.2]`)    |
 | `pdf-header`        | `<PdfHeader logo? title details? />`                                                                                                                                              |
-| `pdf-footer`        | `<PdfFooter text pageLabel? />`: on every page; `pageLabel(page, total)` writes the page number in the document's language. Put it first in the page                              |
+| `pdf-footer`        | `<PdfFooter text pageLabel? />`: on every page; `pageLabel(page, total)` writes the page number in the document's language; a long text wraps beside it. Put it first in the page |
 | `pdf-section`       | `<PdfSection title>`: its heading never alone at a page's bottom                                                                                                                  |
 | `pdf-field-list`    | `<PdfFieldList fields={[{ label, value }]} />`: side by side, each value under its label                                                                                          |
 | `pdf-table`         | `<PdfTable columns={[{ key, label, width?, align?: "start" \| "center" \| "end" }]} rows={[{ [key]: text }]} />`: the header repeats on each page, a row never splits             |
