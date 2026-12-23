@@ -1,6 +1,6 @@
 {
   "name": "@sharadox/pdf-web-library",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "PDF documents from React for web applications: pages, headers, footers, tables, totals and QR codes, rendered on the server to bytes.",
   "private": false,
   "license": "SEE LICENSE IN LICENSE.md",
@@ -59,7 +59,7 @@
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
-    "@sharadox/web-library": "^0.11.1",
+    "@sharadox/web-library": "0.12.1-development.75",
     "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
