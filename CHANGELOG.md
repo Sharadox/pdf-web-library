@@ -2,6 +2,10 @@
 
 What changed in each version of `@sharadox/pdf-web-library`, newest first.
 
+## 0.1.2
+
+Uses web-library 0.12.1-development.75, so the Luis Pires Decor sites install one copy of it.
+
 ## 0.1.1
 
 `PdfFooter`: a long text wraps beside the page number instead of running under it.
