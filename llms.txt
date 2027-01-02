@@ -1,25 +1,149 @@
 # @sharadox/pdf-web-library
 
-> PDF documents from React for web applications, rendered on the server to bytes: page, header, footer with page numbers, section, field list, table, totals and QR code blocks in the email layout's palette; fonts passed in by the caller; SHA-256 and text reading for proofs and tests.
+> PDF documents from React for web applications: pages, headers, footers, tables, totals and QR codes, rendered on the server to bytes.
 
-This file describes the repository itself, for language models and agents.
+Full documentation: https://sharadox.com/en/documentation/pdf-web-library
 
-- Repository: https://github.com/Sharadox/pdf-web-library (Sharadox organization; main branch `index`, work on `<feature>.development` → `development` → `index`)
-- Agents: AGENTS.md (purpose, layout, commands, rules, how its specialist agent works); the workspace guide is https://github.com/Sharadox/sharadox-tool/blob/index/AGENTS.md
-- Commands: pnpm install, pnpm test:unit, pnpm build, pnpm lint, pnpm type-check, pnpm verify
-- License: Sharadox Open Source License (Licença de Código Aberto Sharadox) 0.3.0; LICENSE.md links the binding Portuguese text (source/license/portuguese.md) and the English translation (source/license/english.md)
+PDF documents from React, rendered on the server: quotations, payment requests, labels, workshop sheets…
 
-## API (import @sharadox/pdf-web-library/<path>; types in <path>/type; server-side, on @react-pdf/renderer)
+- **Blocks** in the email layout's palette and spacing (black text, grey labels, light lines, 4/8/16/32): `PdfDocument`, `PdfPage`, `PdfHeader`, `PdfFooter` (with page numbers), `PdfSection`, `PdfFieldList`, `PdfTable`, `PdfTotals` and `PdfQrCode`. Mix them with `@react-pdf/renderer`'s own `Text`, `View`, `Image` and `Svg`.
+- **Your fonts:** `registerPdfFonts` takes the brand's TTF or WOFF files (only the characters used are embedded); without it, Helvetica.
+- **Bytes on the server:** `renderPdf` gives a `Uint8Array` (pure JavaScript: it runs on Vercel functions), `hashPdf` its SHA-256 to prove later the stored file is the one sent, and `readPdfText` reads its text back, for tests and checks.
 
-- pdf-render: renderPdf(<PdfDocument …>) → Promise<Uint8Array>; words never hyphenated
-- pdf-hash: hashPdf(bytes) → SHA-256 hex
-- pdf-text-read: readPdfText(bytes) → Promise<string[]> (per page; lines joined by "\n", cells on a line by " ")
-- pdf-font-register: registerPdfFonts([{ family, faces: [{ source: TTF/WOFF path or url, weight? = 400, style? = "normal" }] }]) once per family; default font Helvetica
-- pdf-style: PDF_STYLE { color { text, label, line, background }, space { extraSmall 4, small 8, medium 16, large 32 }, fontSize { small 8, body 10, heading 12, title 18 } }
-- pdf-document: <PdfDocument title language author? subject?>
-- pdf-page: <PdfPage size? = "A4" | [w, h] points margin? = 32 fontFamily?> (no page lineHeight: react-pdf drops render-prop text under it)
-- pdf-header: <PdfHeader logo? title details? />; pdf-footer: <PdfFooter text pageLabel?={(page, total) => string} /> (fixed, first in page; a long text wraps beside the page number)
-- pdf-section: <PdfSection title>…</PdfSection>; pdf-field-list: <PdfFieldList fields={[{ label, value }]} />
-- pdf-table: <PdfTable columns={[{ key, label, width?, align? "start"|"center"|"end" }]} rows={[{ key: text }]} />
-- pdf-totals: <PdfTotals rows={[{ label, value, emphasis? }]} />
-- pdf-qr-code: <PdfQrCode drawing={{ size, path }} width? = 96 caption? /> (drawing from @sharadox/qr-code-web-library drawQrCodePath(createQrCodeMatrix(text)))
+Every text is passed in, already written in the reader's language (amounts formatted, dates written): the blocks know no words.
+
+## Example
+
+```tsx
+import { Image, Text } from "@react-pdf/renderer";
+import { registerPdfFonts } from "@sharadox/pdf-web-library/pdf-font-register";
+import { renderPdf } from "@sharadox/pdf-web-library/pdf-render";
+import { hashPdf } from "@sharadox/pdf-web-library/pdf-hash";
+import { PdfDocument } from "@sharadox/pdf-web-library/pdf-document";
+import { PdfPage } from "@sharadox/pdf-web-library/pdf-page";
+import { PdfHeader } from "@sharadox/pdf-web-library/pdf-header";
+import { PdfFooter } from "@sharadox/pdf-web-library/pdf-footer";
+import { PdfFieldList } from "@sharadox/pdf-web-library/pdf-field-list";
+import { PdfTable } from "@sharadox/pdf-web-library/pdf-table";
+import { PdfTotals } from "@sharadox/pdf-web-library/pdf-totals";
+import { PdfSection } from "@sharadox/pdf-web-library/pdf-section";
+import { PdfQrCode } from "@sharadox/pdf-web-library/pdf-qr-code";
+import { createQrCodeMatrix } from "@sharadox/qr-code-web-library/qr-code-matrix";
+import { drawQrCodePath } from "@sharadox/qr-code-web-library/qr-code-path";
+
+registerPdfFonts([{ family: "Geist", faces: [{ source: geistRegular }, { source: geistBold, weight: 700 }] }]);
+
+const bytes = await renderPdf(
+  <PdfDocument title="Orçamento 2026-0001" language="pt-PT" author="Example, Lda.">
+    <PdfPage fontFamily="Geist">
+      <PdfFooter text="Example, Lda. · NIF 500000000" pageLabel={(page, total) => `Página ${page} de ${total}`} />
+      <PdfHeader
+        logo={<Image src={logo} style={{ height: 28 }} />}
+        title="Orçamento 2026-0001"
+        details={["Emitido a 21/12/2026"]}
+      />
+      <PdfFieldList fields={[{ label: "Cliente", value: "Ana Silva" }]} />
+      <PdfTable
+        columns={[
+          { key: "item", label: "Artigo", width: 3 },
+          { key: "quantity", label: "Quantidade", align: "end" },
+          { key: "total", label: "Total", align: "end" },
+        ]}
+        rows={[{ item: "Estofo de sofá", quantity: "1", total: "807,50 €" }]}
+      />
+      <PdfTotals
+        rows={[
+          { label: "IVA 23%", value: "151,00 €" },
+          { label: "Total", value: "807,50 €", emphasis: true },
+        ]}
+      />
+      <PdfSection title="Pagamento">
+        <Text>50% na aceitação, 50% antes da entrega.</Text>
+        <PdfQrCode drawing={drawQrCodePath(createQrCodeMatrix(address))} caption={address} />
+      </PdfSection>
+    </PdfPage>
+  </PdfDocument>,
+);
+const sha256 = hashPdf(bytes);
+```
+
+## Install
+
+```sh
+pnpm add @sharadox/pdf-web-library
+```
+
+## API
+
+Each export in a line: its signature and the first sentence of its JSDoc. Its properties, examples and the rest of its words: https://sharadox.com/en/documentation/pdf-web-library.
+
+### `@sharadox/pdf-web-library/pdf-document`
+
+- `PdfDocument(properties: PdfDocumentProperties): Element`: A PDF with its title, language, author and subject written in, holding `PdfPage`s; render it with `renderPdf`.
+- `interface PdfDocumentProperties`
+
+### `@sharadox/pdf-web-library/pdf-field-list`
+
+- `PdfFieldList(properties: PdfFieldListProperties): Element`: Labelled values side by side, wrapping to new rows: each value under its small grey label (the client, the company's legal details, a payment's reference).
+- `interface PdfField`: A label and its value ("Client", "Ana Silva").
+- `interface PdfFieldListProperties`
+
+### `@sharadox/pdf-web-library/pdf-font-register`
+
+- `registerPdfFonts(families: readonly PdfFontFamily[]): void`: Registers the caller's fonts for every PDF (the brand's body face and display face), once per family however often it is called, so a module can call it before each render.
+- `interface PdfFontFace`: One file of a font family: its weight and style.
+- `interface PdfFontFamily`: A font family and its faces, named as pages and text refer to it (`fontFamily: "Geist"`).
+
+### `@sharadox/pdf-web-library/pdf-footer`
+
+- `PdfFooter(properties: PdfFooterProperties): Element`: The bottom of every page: its text on the left and the page number on the right, small and grey, above a line.
+- `interface PdfFooterProperties`
+
+### `@sharadox/pdf-web-library/pdf-hash`
+
+- `hashPdf(bytes: Uint8Array): string`: A file's SHA-256 in hexadecimal: stored beside a PDF when it is sent, it proves later that the stored file is the one the client received.
+
+### `@sharadox/pdf-web-library/pdf-header`
+
+- `PdfHeader(properties: PdfHeaderProperties): Element`: The top of a document: the logo on the left, the title and its details on the right, a line under them.
+- `interface PdfHeaderProperties`
+
+### `@sharadox/pdf-web-library/pdf-page`
+
+- `PdfPage(properties: PdfPageProperties): Element`: A page, A4 by default, its content flowing onto as many pages as it needs, in the body text's font, size and color.
+- `interface PdfPageProperties`
+
+### `@sharadox/pdf-web-library/pdf-qr-code`
+
+- `PdfQrCode(properties: PdfQrCodeProperties): Element`: A QR code in a PDF, drawn as vectors (sharp at any print size): black modules on a white square with its quiet zone, and an optional caption under it.
+- `interface PdfQrCodeDrawing`: A QR code drawn as one SVG path in a `size` × `size` square: qr-code-web-library's `drawQrCodePath` gives it.
+- `interface PdfQrCodeProperties`
+
+### `@sharadox/pdf-web-library/pdf-render`
+
+- `renderPdf(document: ReactElement<DocumentProps>): Promise<Uint8Array<ArrayBufferLike>>`: Renders a React PDF document (a `PdfDocument`, or `@react-pdf/renderer`'s own `Document`) to the bytes of a PDF, on the server (pure JavaScript, so it runs on Vercel functions).
+
+### `@sharadox/pdf-web-library/pdf-section`
+
+- `PdfSection(properties: PdfSectionProperties): Element`: A titled part of a document; its heading never sits alone at the bottom of a page.
+- `interface PdfSectionProperties`
+
+### `@sharadox/pdf-web-library/pdf-style`
+
+- `PDF_STYLE: { color; space; fontSize }`: The PDFs' palette, spacing and sizes (in points): the email layout's, for paper, so a client's documents and emails look alike.
+
+### `@sharadox/pdf-web-library/pdf-table`
+
+- `PdfTable(properties: PdfTableProperties): Element`: A table: a header row of grey labels, then the rows, a light line under each.
+- `interface PdfTableColumn`: A table column: its key in each row, its label, its share of the width and its alignment.
+- `interface PdfTableProperties`
+
+### `@sharadox/pdf-web-library/pdf-text-read`
+
+- `readPdfText(bytes: Uint8Array): Promise<string[]>`: Reads the text of each page of a PDF, top to bottom: the runs on one line joined (with a space where there is a gap between them, as between table cells), the lines by line breaks.
+
+### `@sharadox/pdf-web-library/pdf-totals`
+
+- `PdfTotals(properties: PdfTotalsProperties): Element`: The totals under a table, on the right: label and amount per row, the emphasized ones bold and larger above a line.
+- `interface PdfTotalRow`: A labelled amount, already written ("885,30 €").
+- `interface PdfTotalsProperties`

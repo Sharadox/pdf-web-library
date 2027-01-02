@@ -1,0 +1,687 @@
+{
+  "name": "@sharadox/pdf-web-library",
+  "description": "PDF documents from React for web applications: pages, headers, footers, tables, totals and QR codes, rendered on the server to bytes.",
+  "homepage": "https://sharadox.com/en/documentation/pdf-web-library",
+  "install": "pnpm add @sharadox/pdf-web-library",
+  "guide": "PDF documents from React, rendered on the server: quotations, payment requests, labels, workshop sheets…\n\n- **Blocks** in the email layout's palette and spacing (black text, grey labels, light lines, 4/8/16/32): `PdfDocument`, `PdfPage`, `PdfHeader`, `PdfFooter` (with page numbers), `PdfSection`, `PdfFieldList`, `PdfTable`, `PdfTotals` and `PdfQrCode`. Mix them with `@react-pdf/renderer`'s own `Text`, `View`, `Image` and `Svg`.\n- **Your fonts:** `registerPdfFonts` takes the brand's TTF or WOFF files (only the characters used are embedded); without it, Helvetica.\n- **Bytes on the server:** `renderPdf` gives a `Uint8Array` (pure JavaScript: it runs on Vercel functions), `hashPdf` its SHA-256 to prove later the stored file is the one sent, and `readPdfText` reads its text back, for tests and checks.\n\nEvery text is passed in, already written in the reader's language (amounts formatted, dates written): the blocks know no words.\n\n## Example\n\n```tsx\nimport { Image, Text } from \"@react-pdf/renderer\";\nimport { registerPdfFonts } from \"@sharadox/pdf-web-library/pdf-font-register\";\nimport { renderPdf } from \"@sharadox/pdf-web-library/pdf-render\";\nimport { hashPdf } from \"@sharadox/pdf-web-library/pdf-hash\";\nimport { PdfDocument } from \"@sharadox/pdf-web-library/pdf-document\";\nimport { PdfPage } from \"@sharadox/pdf-web-library/pdf-page\";\nimport { PdfHeader } from \"@sharadox/pdf-web-library/pdf-header\";\nimport { PdfFooter } from \"@sharadox/pdf-web-library/pdf-footer\";\nimport { PdfFieldList } from \"@sharadox/pdf-web-library/pdf-field-list\";\nimport { PdfTable } from \"@sharadox/pdf-web-library/pdf-table\";\nimport { PdfTotals } from \"@sharadox/pdf-web-library/pdf-totals\";\nimport { PdfSection } from \"@sharadox/pdf-web-library/pdf-section\";\nimport { PdfQrCode } from \"@sharadox/pdf-web-library/pdf-qr-code\";\nimport { createQrCodeMatrix } from \"@sharadox/qr-code-web-library/qr-code-matrix\";\nimport { drawQrCodePath } from \"@sharadox/qr-code-web-library/qr-code-path\";\n\nregisterPdfFonts([{ family: \"Geist\", faces: [{ source: geistRegular }, { source: geistBold, weight: 700 }] }]);\n\nconst bytes = await renderPdf(\n  <PdfDocument title=\"Orçamento 2026-0001\" language=\"pt-PT\" author=\"Example, Lda.\">\n    <PdfPage fontFamily=\"Geist\">\n      <PdfFooter text=\"Example, Lda. · NIF 500000000\" pageLabel={(page, total) => `Página ${page} de ${total}`} />\n      <PdfHeader\n        logo={<Image src={logo} style={{ height: 28 }} />}\n        title=\"Orçamento 2026-0001\"\n        details={[\"Emitido a 21/12/2026\"]}\n      />\n      <PdfFieldList fields={[{ label: \"Cliente\", value: \"Ana Silva\" }]} />\n      <PdfTable\n        columns={[\n          { key: \"item\", label: \"Artigo\", width: 3 },\n          { key: \"quantity\", label: \"Quantidade\", align: \"end\" },\n          { key: \"total\", label: \"Total\", align: \"end\" },\n        ]}\n        rows={[{ item: \"Estofo de sofá\", quantity: \"1\", total: \"807,50 €\" }]}\n      />\n      <PdfTotals\n        rows={[\n          { label: \"IVA 23%\", value: \"151,00 €\" },\n          { label: \"Total\", value: \"807,50 €\", emphasis: true },\n        ]}\n      />\n      <PdfSection title=\"Pagamento\">\n        <Text>50% na aceitação, 50% antes da entrega.</Text>\n        <PdfQrCode drawing={drawQrCodePath(createQrCodeMatrix(address))} caption={address} />\n      </PdfSection>\n    </PdfPage>\n  </PdfDocument>,\n);\nconst sha256 = hashPdf(bytes);\n```",
+  "modules": [
+    {
+      "name": "pdf-document",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfDocument",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-document",
+          "signatures": ["PdfDocument(properties: PdfDocumentProperties): Element"],
+          "summary": "A PDF with its title, language, author and subject written in, holding `PdfPage`s; render it with `renderPdf`.",
+          "examples": [
+            "<PdfDocument title=\"Orçamento 2026-0001\" language=\"pt-PT\" author=\"Example, Lda.\">\n  <PdfPage>…</PdfPage>\n</PdfDocument>"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfDocumentProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-document/type",
+          "signatures": ["interface PdfDocumentProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "title",
+              "type": "string",
+              "optional": false,
+              "summary": "The document's title, shown by PDF readers (\"Quotation 2026-0001\").",
+              "default": ""
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "optional": false,
+              "summary": "The page's language as a BCP 47 tag (\"pt-PT\"), for screen readers.",
+              "default": ""
+            },
+            {
+              "name": "author",
+              "type": "string",
+              "optional": true,
+              "summary": "The company that issues it.",
+              "default": ""
+            },
+            {
+              "name": "subject",
+              "type": "string",
+              "optional": true,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "children",
+              "type": "ReactNode",
+              "optional": false,
+              "summary": "`PdfPage`s.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-field-list",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfFieldList",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-field-list",
+          "signatures": ["PdfFieldList(properties: PdfFieldListProperties): Element"],
+          "summary": "Labelled values side by side, wrapping to new rows: each value under its small grey label (the client, the company's\nlegal details, a payment's reference).",
+          "examples": [
+            "<PdfFieldList fields={[{ label: \"Client\", value: \"Ana Silva\" }, { label: \"Tax Number\", value: \"123456789\" }]} />"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfField",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-field-list/type",
+          "signatures": ["interface PdfField"],
+          "summary": "A label and its value (\"Client\", \"Ana Silva\").",
+          "examples": [],
+          "members": [
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "PdfFieldListProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-field-list/type",
+          "signatures": ["interface PdfFieldListProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "fields",
+              "type": "readonly PdfField[]",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-font-register",
+      "summary": "",
+      "exports": [
+        {
+          "name": "registerPdfFonts",
+          "kind": "function",
+          "import": "@sharadox/pdf-web-library/pdf-font-register",
+          "signatures": ["registerPdfFonts(families: readonly PdfFontFamily[]): void"],
+          "summary": "Registers the caller's fonts for every PDF (the brand's body face and display face), once per family however often\nit is called, so a module can call it before each render. Without it, PDFs use the standard Helvetica. Only the\ncharacters used are embedded.",
+          "examples": [
+            "registerPdfFonts([{ family: \"Geist\", faces: [{ source: geistRegular }, { source: geistBold, weight: 700 }] }]);"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfFontFace",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-font-register/type",
+          "signatures": ["interface PdfFontFace"],
+          "summary": "One file of a font family: its weight and style.",
+          "examples": [],
+          "members": [
+            {
+              "name": "source",
+              "type": "string",
+              "optional": false,
+              "summary": "A TTF or WOFF file: a path on the server, or an address.",
+              "default": ""
+            },
+            {
+              "name": "weight",
+              "type": "number",
+              "optional": true,
+              "summary": "400 by default.",
+              "default": ""
+            },
+            {
+              "name": "style",
+              "type": "\"normal\" | \"italic\"",
+              "optional": true,
+              "summary": "`normal` by default.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "PdfFontFamily",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-font-register/type",
+          "signatures": ["interface PdfFontFamily"],
+          "summary": "A font family and its faces, named as pages and text refer to it (`fontFamily: \"Geist\"`).",
+          "examples": [],
+          "members": [
+            {
+              "name": "family",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "faces",
+              "type": "readonly PdfFontFace[]",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-footer",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfFooter",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-footer",
+          "signatures": ["PdfFooter(properties: PdfFooterProperties): Element"],
+          "summary": "The bottom of every page: its text on the left and the page number on the right, small and grey, above a line. A\nlong text wraps in the room the page number leaves it, never under it. Put it first in the `PdfPage`: it repeats on each page the content flows onto.",
+          "examples": [
+            "<PdfFooter text=\"Example, Lda. · NIF 500000000\" pageLabel={(page, total) => `Page ${page} of ${total}`} />"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfFooterProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-footer/type",
+          "signatures": ["interface PdfFooterProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "text",
+              "type": "string",
+              "optional": false,
+              "summary": "The company's legal details, or the credit line.",
+              "default": ""
+            },
+            {
+              "name": "pageLabel",
+              "type": "(page: number, total: number) => string",
+              "optional": true,
+              "summary": "The page number in the document's language: `(page, total) => \"Page 1 of 2\"`. Without it, no number.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-hash",
+      "summary": "",
+      "exports": [
+        {
+          "name": "hashPdf",
+          "kind": "function",
+          "import": "@sharadox/pdf-web-library/pdf-hash",
+          "signatures": ["hashPdf(bytes: Uint8Array): string"],
+          "summary": "A file's SHA-256 in hexadecimal: stored beside a PDF when it is sent, it proves later that the stored file is the one\nthe client received.",
+          "examples": ["const sha256 = hashPdf(await renderPdf(document));"],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-header",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfHeader",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-header",
+          "signatures": ["PdfHeader(properties: PdfHeaderProperties): Element"],
+          "summary": "The top of a document: the logo on the left, the title and its details on the right, a line under them.",
+          "examples": [
+            "<PdfHeader logo={<Image src={logo} style={{ height: 28 }} />} title=\"Quotation 2026-0001\" details={[\"Issued 21/12/2026\"]} />"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfHeaderProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-header/type",
+          "signatures": ["interface PdfHeaderProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "logo",
+              "type": "ReactNode",
+              "optional": true,
+              "summary": "The company's logo (an `Image` or an `Svg`), on the left.",
+              "default": ""
+            },
+            {
+              "name": "title",
+              "type": "string",
+              "optional": false,
+              "summary": "What the document is (\"Quotation 2026-0001\").",
+              "default": ""
+            },
+            {
+              "name": "details",
+              "type": "readonly string[]",
+              "optional": true,
+              "summary": "Lines under the title, in the labels' grey (dates, a reference).",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-page",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfPage",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-page",
+          "signatures": ["PdfPage(properties: PdfPageProperties): Element"],
+          "summary": "A page, A4 by default, its content flowing onto as many pages as it needs, in the body text's font, size and color.\n(No line height on the page: @react-pdf/renderer 4.9 then drops text drawn with `render`, such as page numbers.) Room is left at the bottom for a `PdfFooter`.",
+          "examples": ["<PdfPage fontFamily=\"Geist\">\n  <PdfHeader title=\"Quotation 2026-0001\" />\n</PdfPage>"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfPageProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-page/type",
+          "signatures": ["interface PdfPageProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "size",
+              "type": "\"A4\" | \"A5\" | \"LETTER\" | [number, number]",
+              "optional": true,
+              "summary": "`A4` by default; any standard name, or `[width, height]` in points (a 62 × 29 mm label is `[175.75, 82.2]`).",
+              "default": ""
+            },
+            {
+              "name": "margin",
+              "type": "number",
+              "optional": true,
+              "summary": "The space around the content, in points; 32 by default (a footer sits in the bottom one).",
+              "default": ""
+            },
+            {
+              "name": "fontFamily",
+              "type": "string",
+              "optional": true,
+              "summary": "A family registered with `registerPdfFonts`, or a standard one; `Helvetica` by default.",
+              "default": ""
+            },
+            {
+              "name": "children",
+              "type": "ReactNode",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-qr-code",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfQrCode",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-qr-code",
+          "signatures": ["PdfQrCode(properties: PdfQrCodeProperties): Element"],
+          "summary": "A QR code in a PDF, drawn as vectors (sharp at any print size): black modules on a white square with its quiet\nzone, and an optional caption under it. It takes the drawing rather than the text, so any encoder works;\n`drawQrCodePath(createQrCodeMatrix(text))` from `@sharadox/qr-code-web-library` makes it.",
+          "examples": ["<PdfQrCode drawing={drawQrCodePath(createQrCodeMatrix(address))} caption={address} />"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfQrCodeDrawing",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-qr-code/type",
+          "signatures": ["interface PdfQrCodeDrawing"],
+          "summary": "A QR code drawn as one SVG path in a `size` × `size` square: qr-code-web-library's `drawQrCodePath` gives it.",
+          "examples": [],
+          "members": [
+            {
+              "name": "size",
+              "type": "number",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "path",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "PdfQrCodeProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-qr-code/type",
+          "signatures": ["interface PdfQrCodeProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "drawing",
+              "type": "PdfQrCodeDrawing",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": true,
+              "summary": "Its width and height in points; 96 (about 34 mm) by default, which phones read from a printed page.",
+              "default": ""
+            },
+            {
+              "name": "caption",
+              "type": "string",
+              "optional": true,
+              "summary": "A line under it, such as the address it holds, for people without a camera.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-render",
+      "summary": "",
+      "exports": [
+        {
+          "name": "renderPdf",
+          "kind": "function",
+          "import": "@sharadox/pdf-web-library/pdf-render",
+          "signatures": ["renderPdf(document: ReactElement<DocumentProps>): Promise<Uint8Array<ArrayBufferLike>>"],
+          "summary": "Renders a React PDF document (a `PdfDocument`, or `@react-pdf/renderer`'s own `Document`) to the bytes of a PDF, on\nthe server (pure JavaScript, so it runs on Vercel functions). Words are kept whole: no English hyphenation breaking\nPortuguese words across lines.",
+          "examples": ["const bytes = await renderPdf(<QuotationDocument quotation={quotation} />);"],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-section",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfSection",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-section",
+          "signatures": ["PdfSection(properties: PdfSectionProperties): Element"],
+          "summary": "A titled part of a document; its heading never sits alone at the bottom of a page.",
+          "examples": ["<PdfSection title=\"Payment Schedule\"><Text>50% at acceptance.</Text></PdfSection>"],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfSectionProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-section/type",
+          "signatures": ["interface PdfSectionProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "title",
+              "type": "string",
+              "optional": false,
+              "summary": "The part's heading (\"Payment Schedule\").",
+              "default": ""
+            },
+            {
+              "name": "children",
+              "type": "ReactNode",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-style",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PDF_STYLE",
+          "kind": "constant",
+          "import": "@sharadox/pdf-web-library/pdf-style",
+          "signatures": ["PDF_STYLE: { color; space; fontSize }"],
+          "summary": "The PDFs' palette, spacing and sizes (in points): the email layout's, for paper, so a client's documents and emails\nlook alike. Black text, grey labels, light lines, white paper.",
+          "examples": [
+            "<Text style={{ color: PDF_STYLE.color.label, fontSize: PDF_STYLE.fontSize.small }}>Valid Until</Text>"
+          ],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-table",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfTable",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-table",
+          "signatures": ["PdfTable(properties: PdfTableProperties): Element"],
+          "summary": "A table: a header row of grey labels, then the rows, a light line under each. A row is never split across pages,\nand the header repeats on each page the table flows onto.",
+          "examples": [
+            "<PdfTable\n  columns={[{ key: \"item\", label: \"Item\", width: 3 }, { key: \"total\", label: \"Total\", align: \"end\" }]}\n  rows={[{ item: \"Sofa reupholstery\", total: \"850,00 €\" }]}\n/>"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfTableColumn",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-table/type",
+          "signatures": ["interface PdfTableColumn"],
+          "summary": "A table column: its key in each row, its label, its share of the width and its alignment.",
+          "examples": [],
+          "members": [
+            {
+              "name": "key",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "width",
+              "type": "number",
+              "optional": true,
+              "summary": "Its share of the table's width, against the others'; 1 by default.",
+              "default": ""
+            },
+            {
+              "name": "align",
+              "type": "\"start\" | \"center\" | \"end\"",
+              "optional": true,
+              "summary": "`start` by default; amounts and quantities read best at the `end`.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "PdfTableProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-table/type",
+          "signatures": ["interface PdfTableProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "columns",
+              "type": "readonly PdfTableColumn[]",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "rows",
+              "type": "readonly Readonly<Record<string, string>>[]",
+              "optional": false,
+              "summary": "One record per row, its values already written (formatted amounts, dates).",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-text-read",
+      "summary": "",
+      "exports": [
+        {
+          "name": "readPdfText",
+          "kind": "function",
+          "import": "@sharadox/pdf-web-library/pdf-text-read",
+          "signatures": ["readPdfText(bytes: Uint8Array): Promise<string[]>"],
+          "summary": "Reads the text of each page of a PDF, top to bottom: the runs on one line joined (with a space where there is a gap\nbetween them, as between table cells), the lines by line breaks. For tests and checks: does the quotation's PDF\nshow its total?",
+          "examples": ["const [first] = await readPdfText(bytes);\nexpect(first).toContain(\"Total 885,30 €\");"],
+          "members": [],
+          "deprecated": null
+        }
+      ]
+    },
+    {
+      "name": "pdf-totals",
+      "summary": "",
+      "exports": [
+        {
+          "name": "PdfTotals",
+          "kind": "component",
+          "import": "@sharadox/pdf-web-library/pdf-totals",
+          "signatures": ["PdfTotals(properties: PdfTotalsProperties): Element"],
+          "summary": "The totals under a table, on the right: label and amount per row, the emphasized ones bold and larger above a line.",
+          "examples": [
+            "<PdfTotals rows={[{ label: \"VAT 23%\", value: \"165,55 €\" }, { label: \"Total\", value: \"885,30 €\", emphasis: true }]} />"
+          ],
+          "members": [],
+          "deprecated": null
+        },
+        {
+          "name": "PdfTotalRow",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-totals/type",
+          "signatures": ["interface PdfTotalRow"],
+          "summary": "A labelled amount, already written (\"885,30 €\").",
+          "examples": [],
+          "members": [
+            {
+              "name": "label",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            },
+            {
+              "name": "emphasis",
+              "type": "boolean",
+              "optional": true,
+              "summary": "Bold and larger: the amount to pay.",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        },
+        {
+          "name": "PdfTotalsProperties",
+          "kind": "interface",
+          "import": "@sharadox/pdf-web-library/pdf-totals/type",
+          "signatures": ["interface PdfTotalsProperties"],
+          "summary": "",
+          "examples": [],
+          "members": [
+            {
+              "name": "rows",
+              "type": "readonly PdfTotalRow[]",
+              "optional": false,
+              "summary": "",
+              "default": ""
+            }
+          ],
+          "deprecated": null
+        }
+      ]
+    }
+  ]
+}
